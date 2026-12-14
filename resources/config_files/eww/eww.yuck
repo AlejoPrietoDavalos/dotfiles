@@ -30,7 +30,7 @@
   "$HOME/.config/eww/scripts/bspwm_workspaces.py")
 
 (defpoll clock       :interval "1s"  "date +'%H:%M:%S'")
-(defpoll clock_full  :interval "60s" "date +'%d/%m/%Y %H:%M:%S'")
+(defpoll clock_date  :interval "10s" "date +'%d/%m/%Y'")
 
 ;; `deflisten` y no `defpoll`, aunque el dato SÍ haya que ir a buscarlo cada segundo: el
 ;; script duerme 250 ms para muestrear /proc/stat dos veces, y eww corre los `defpoll` de
@@ -74,6 +74,9 @@
 ;; variable y no IPC: `eww update show_system=true`. Más simple, y no depende de que la
 ;; barra esté escuchando en un socket.
 (defvar show_system false)
+
+;; Fecha a la izquierda de la hora; la alterna el click en el reloj.
+(defvar show_date false)
 
 ;; Ícono de la barra: se sortea entre python / arch / tux. polybar mostraba LOS TRES fijos
 ;; (módulos `python`, `arch`, `linux`); acá va uno solo y rota en cada arranque.
@@ -156,9 +159,14 @@
     (sep)
     (label :class "mod" :text volume)
     (sep)
-    ;; `time-alt` de polybar: click alterna hora / fecha completa. Acá con un tooltip,
-    ;; que además no obliga a hacer click.
-    (box :class "mod" :tooltip clock_full (label :text clock))))
+    ;; `time-alt` de polybar: click alterna hora / fecha y hora. El tag está pegado al borde
+    ;; derecho, así que al aparecer la fecha crece hacia la izquierda y la hora no se mueve.
+    (button :class "mod"
+            :onclick "${EWW_CMD} update show_date=${!show_date}"
+      (box :space-evenly false
+        (revealer :transition "slideleft" :reveal show_date :duration "150ms"
+          (label :text "${clock_date} "))
+        (label :text clock)))))
 
 (defwidget bar_content [monitor]
   (centerbox :class "bar" :orientation "h"
