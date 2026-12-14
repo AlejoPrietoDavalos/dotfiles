@@ -22,7 +22,9 @@ if [ -z "$monitors" ]; then
     monitors="$(xrandr --query 2>/dev/null | grep " connected" | cut -d" " -f1)"
 fi
 
+count=0
 for monitor in $monitors; do
+    count=$((count + 1))
     eww --config "$CONFIG_DIR" open bar \
         --id "bar-${monitor}" \
         --arg "monitor=${monitor}" \
@@ -30,3 +32,6 @@ for monitor in $monitors; do
 done
 
 wait
+
+# Deja la barra debajo de las ventanas, así un video en fullscreen la tapa.
+"{{DOTFILES_REPO}}/scripts/restack_bar.py" "$count" || true
