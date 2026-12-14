@@ -1,10 +1,14 @@
+import logging
 import re
+import subprocess
 
 from src.app.drivers.repositories.shell.command_repository import CommandRepository
 from src.core.repositories.shell.command_repository import CoreCommandRepository
 from src.core.repositories.system.display_repository import CoreDisplayRepository
 
 _ACTIVE_GEOMETRY = re.compile(r"\d+x\d+\+\d+\+\d+")
+
+logger = logging.getLogger(__name__)
 
 
 class XrandrDisplayRepository(CoreDisplayRepository):
@@ -61,4 +65,9 @@ class XrandrDisplayRepository(CoreDisplayRepository):
             if prev:
                 cmd_parts.extend(["--right-of", prev])
             prev = output
-        self._command_repo.run_argv(cmd_parts)
+        try:
+            self._command_repo.run_argv(cmd_parts)
+        except subprocess.CalledProcessError:
+            # Un output que no responde (p. ej. HDMI sin EDID) no tiene que
+            # tumbar el reparto de desktops: seguimos con los que ya andan.
+            logger.warning("xrandr no pudo encender %s", outputs)

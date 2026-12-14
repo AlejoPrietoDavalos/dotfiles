@@ -30,7 +30,7 @@
   "$HOME/.config/eww/scripts/bspwm_workspaces.py")
 
 (defpoll clock       :interval "1s"  "date +'%H:%M:%S'")
-(defpoll clock_full  :interval "60s" "date +'%d/%m/%Y %H:%M:%S'")
+(defpoll clock_date  :interval "10s" "date +'%d/%m/%Y'")
 
 ;; `deflisten` y no `defpoll`, aunque el dato SÍ haya que ir a buscarlo cada segundo: el
 ;; script duerme 250 ms para muestrear /proc/stat dos veces, y eww corre los `defpoll` de
@@ -75,6 +75,9 @@
 ;; barra esté escuchando en un socket.
 (defvar show_system false)
 
+;; Fecha a la izquierda de la hora; la alterna el click en el reloj.
+(defvar show_date false)
+
 ;; Ícono de la barra: se sortea entre python / arch / tux. polybar mostraba LOS TRES fijos
 ;; (módulos `python`, `arch`, `linux`); acá va uno solo y rota en cada arranque.
 ;; `defpoll` con intervalo largo = se sortea al levantar el daemon y no cambia en la sesión.
@@ -97,8 +100,10 @@
         :class {ws.urgent ? "ws urgent" : ws.focused ? "ws focused" : ws.occupied ? "ws occupied" : "ws empty"}
         ;; Los nombres de desktop son únicos en todo bspwm (1..5 en un monitor, 6..0 en el
         ;; otro), así que alcanza con el nombre — no hace falta apuntar al monitor.
-        :onclick "bspc desktop -f ${ws.name}"
-        "${ws.name}"))))
+        ;; `%` fuerza selección por nombre (sin él, "1".."0" se leen como índice).
+        ;; `label` es lo que se ve: los desktops del pad (n1-n4) se muestran como / * - +.
+        :onclick "bspc desktop -f '%${ws.name}'"
+        "${ws.label}"))))
 
 (defwidget vpn_widget []
   ;; A la IZQUIERDA DE TODO: es el dato que más se pega durante un engagement (reverse
@@ -154,9 +159,14 @@
     (sep)
     (label :class "mod" :text volume)
     (sep)
-    ;; `time-alt` de polybar: click alterna hora / fecha completa. Acá con un tooltip,
-    ;; que además no obliga a hacer click.
-    (box :class "mod" :tooltip clock_full (label :text clock))))
+    ;; `time-alt` de polybar: click alterna hora / fecha y hora. El tag está pegado al borde
+    ;; derecho, así que al aparecer la fecha crece hacia la izquierda y la hora no se mueve.
+    (button :class "mod"
+            :onclick "${EWW_CMD} update show_date=${!show_date}"
+      (box :space-evenly false
+        (revealer :transition "slideleft" :reveal show_date :duration "150ms"
+          (label :text "${clock_date} "))
+        (label :text clock)))))
 
 (defwidget bar_content [monitor]
   (centerbox :class "bar" :orientation "h"
